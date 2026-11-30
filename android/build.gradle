@@ -1,0 +1,61 @@
+group = "com.eclypses.mte_relay"
+version = "5.4.0"
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.13.1")
+    }
+}
+
+// A native relay build that is not on Maven Central yet: mteRelayAndroidRepository (a Maven repository
+// URL or folder) in the app's android/local.properties, or -PmteRelayAndroidRepository.
+def mteRelayAndroidRepository = findProperty('mteRelayAndroidRepository')
+def appLocalProperties = rootProject.file('local.properties')
+if (!mteRelayAndroidRepository && appLocalProperties.exists()) {
+    def properties = new Properties()
+    appLocalProperties.withInputStream { properties.load(it) }
+    mteRelayAndroidRepository = properties.getProperty('mteRelayAndroidRepository')
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        if (mteRelayAndroidRepository) {
+            maven { url = mteRelayAndroidRepository }
+        }
+    }
+}
+
+apply plugin: "com.android.library"
+
+android {
+    namespace = "com.eclypses.mte_relay"
+    compileSdk = 35
+
+    defaultConfig {
+        // Also what the manifest merger reads: a library with no minSdk counts as targetSdk < 4,
+        // and every app that depends on it is then given READ_PHONE_STATE and the storage permissions.
+        minSdk = 28
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    dependencies {
+        implementation 'com.eclypses:mte-relay-client-android:5.4.0'
+        implementation 'org.slf4j:slf4j-api:2.0.9'
+        implementation 'com.github.tony19:logback-android:3.0.0'
+        implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+        // Run from example/android: ./gradlew :mte_relay:testDebugUnitTest
+        testImplementation 'junit:junit:4.13.2'
+    }
+
+}
